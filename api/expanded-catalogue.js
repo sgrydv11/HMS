@@ -1,0 +1,78 @@
+const groups = [
+  ['audio', 'Audio', 'audio', [
+    ['general', 'General', 'audio-general'],
+    ['bluetooth-speakers', 'Bluetooth Speakers'],
+    ['soundbars', 'Soundbars'],
+    ['wired-earphones', 'Wired Earphones'],
+    ['neckbands', 'Neckbands'],
+    ['home-theater-systems', 'Home Theater Systems', 'home-theater'],
+  ]],
+  ['audio-wearables', 'Audio & Wearables', 'audio-wearables', [
+    ['smartwatches', 'Smartwatches'],
+    ['tws-earbuds', 'TWS Earbuds'],
+    ['fitness-bands', 'Fitness Bands'],
+    ['smart-rings', 'Smart Rings'],
+    ['over-ear-headphones', 'Over-Ear Headphones'],
+    ['gaming-headsets', 'Gaming Headsets'],
+  ]],
+  ['charging', 'Charging', 'charging', [
+    ['general', 'General', 'charging-general'],
+    ['gan-chargers', 'GaN Chargers'],
+    ['wireless-chargers', 'Wireless Chargers'],
+    ['car-chargers', 'Car Chargers'],
+    ['usb-c-lightning-cables', 'USB-C & Lightning Cables', 'charging-cables'],
+    ['multi-port-charging-stations', 'Multi-Port Charging Stations', 'charging-stations'],
+  ]],
+  ['gadgets', 'Gadgets', 'gadgets', [
+    ['general', 'General', 'gadgets-general'],
+    ['smart-home-devices', 'Smart Home Devices', 'smart-home'],
+    ['action-cameras', 'Action Cameras'],
+    ['gimbals-tripods', 'Gimbals & Tripods'],
+    ['portable-projectors', 'Portable Projectors'],
+    ['car-dashcams', 'Car Dashcams'],
+    ['vr-headsets', 'VR Headsets'],
+  ]],
+  ['laptops-computing', 'Laptops & Computing', 'laptops-computing', [
+    ['ultrabooks', 'Ultrabooks'],
+    ['gaming-laptops', 'Gaming Laptops'],
+    ['business-laptops', 'Business Laptops'],
+    ['monitors', 'Monitors'],
+    ['keyboards-mice', 'Keyboards & Mice'],
+    ['external-ssds-hard-drives', 'External SSDs & Hard Drives', 'external-storage'],
+    ['routers-networking', 'Routers & Networking'],
+  ]],
+  ['mobile-devices', 'Mobile Devices', 'mobile-devices', [
+    ['5g-smartphones', '5G Smartphones'],
+    ['tablets', 'Tablets'],
+    ['feature-phones', 'Feature Phones'],
+    ['refurbished-smartphones', 'Refurbished Smartphones'],
+    ['foldable-phones', 'Foldable Phones'],
+    ['e-readers', 'E-Readers'],
+  ]],
+  ['mobile-accessories', 'Mobile Accessories', 'mobile-accessories', [
+    ['fast-chargers-adapters', 'Fast Chargers & Adapters', 'fast-chargers'],
+    ['general', 'General', 'accessories-general'],
+    ['power-banks', 'Power Banks'],
+    ['phone-cases-covers', 'Phone Cases & Covers', 'phone-cases'],
+    ['tempered-glass-screen-protectors', 'Tempered Glass & Screen Protectors', 'tempered-glass'],
+    ['mobile-holders-stands', 'Mobile Holders & Stands', 'mobile-holders'],
+    ['stylus-pens', 'Stylus Pens'],
+    ['camera-lens-protectors', 'Camera Lens Protectors'],
+  ]],
+  ['smart-tvs-entertainment', 'Smart TVs & Entertainment', 'smart-tvs', [
+    ['4k-smart-tvs', '4K Smart TVs'],
+    ['oled-qled-tvs', 'OLED & QLED TVs'],
+    ['hd-full-hd-smart-tvs', 'HD & Full HD Smart TVs', 'hd-fhd-tvs'],
+    ['streaming-sticks-boxes', 'Streaming Sticks & Boxes', 'streaming-sticks'],
+    ['tv-wall-mounts', 'TV Wall Mounts'],
+  ]],
+];
+
+export const expandedCatalogue = {
+  key: 'expanded-catalogue-v1',
+  replaceCovers: true,
+  categories: groups.map(([slug, name, file]) => ({ slug, name, coverImage: `/uploads/categories/${file}.jpg` })),
+  subcategories: groups.flatMap(([category, , , children]) => children.map(([slug, name, file = slug]) => ({
+    category, slug, name, coverImage: `/uploads/subcategories/${file}.jpg`,
+  }))),
+};

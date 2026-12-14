@@ -1,0 +1,33 @@
+<section aria-labelledby="admin-offers-title">
+  <div class="section-heading"><h2 id="admin-offers-title">Homepage offers</h2>
+    @if (!editor()) { <button type="button" class="button primary" (click)="edit()" [disabled]="busy() || !products().length">+ Add offer</button> }
+  </div>
+  @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="message" role="status">{{ message() }}</p> }
+  @if (editor(); as offer) {
+    <form class="admin-form" (submit)="save($event)">
+      <h3>{{ offer.id ? 'Edit offer' : 'New offer' }}</h3>
+      <div class="form-grid">
+        <label>Homepage carousel<select #collection name="collection" (change)="changeCollection(collection.value)"><option value="today" [selected]="offer.collection === 'today'">Today’s offers</option><option value="week" [selected]="offer.collection === 'week'">This week’s offers</option></select></label>
+        <label>Product<select #product name="productSlug" required (change)="selectedProduct.set(product.value)">
+          <option value="">Choose a product</option>
+          @for (item of products(); track item.slug) { <option [value]="item.slug" [selected]="item.slug === selectedProduct()">{{ item.name }} · {{ price(item.price) }}{{ item.active ? '' : ' · Hidden' }}</option> }
+        </select></label>
+        <label>Offer title<input name="title" required minlength="2" maxlength="100" [value]="offer.title"></label>
+        <label>Offer price (₹)<input name="price" required type="number" min="0.01" max="1000000" step="0.01" [value]="offer.price ? offer.price / 100 : ''"></label>
+        <label>Starts (local time)<input name="startsAt" required type="datetime-local" [value]="offer.startsAt"></label>
+        <label>Ends (local time)<input name="endsAt" required type="datetime-local" [value]="offer.endsAt"></label>
+      </div>
+      <label class="check"><input name="active" type="checkbox" [checked]="offer.active"> Publish during these dates</label>
+      <div class="form-actions"><button class="button primary" [disabled]="busy()">Save offer</button><button type="button" class="button secondary" (click)="editor.set(null)" [disabled]="busy()">Cancel</button></div>
+    </form>
+  } @else {
+    @if (busy()) { <p role="status">Loading offers…</p> }
+    <ul class="admin-list">
+      @for (offer of offers(); track offer.id) {
+        <li><div><strong>{{ offer.title }}</strong><p>{{ offer.productName }} · {{ price(offer.price) }} · {{ offer.collection === 'today' ? 'Today’s offers' : 'This week’s offers' }} · {{ status(offer) }}</p>
+          <p>{{ offer.startsAt | date:'short' }} to {{ offer.endsAt | date:'short' }}</p></div><button type="button" class="button secondary" (click)="edit(offer)" [disabled]="busy()">Edit</button></li>
+      } @empty { @if (!busy() && !error()) { <li>No offers yet.</li> } }
+    </ul>
+  }
+</section>

@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "hms": {
+      "projectType": "application",
+      "root": "web",
+      "sourceRoot": "web/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/hms",
+            "index": "web/src/index.html",
+            "browser": "web/src/main.ts",
+            "tsConfig": "tsconfig.json",
+            "assets": [
+              { "glob": "**/*", "input": "web/public" },
+              { "glob": "404.jpg", "input": "docs/template/assets/images", "output": "template-media" },
+              { "glob": "{search-icon,cart-shopping}.svg", "input": "docs/template/assets/images", "output": "template-media" }
+            ],
+            "styles": ["web/src/styles.css"],
+            "optimization": { "styles": { "minify": true, "inlineCritical": false }, "fonts": false },
+            "outputHashing": "all"
+          },
+          "configurations": { "development": { "optimization": false, "sourceMap": true } }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "hms:build:development" }
+        }
+      }
+    }
+  }
+}

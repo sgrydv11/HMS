@@ -1,0 +1,137 @@
+<div class="admin-shell">
+  <header class="admin-header"><a routerLink="/" class="wordmark"><span class="brand-mark">H</span> Hidayah staff</a><a routerLink="/">Visit storefront ↗</a></header>
+  <main class="admin-main">
+    @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+    @if (status()) { <p class="message" role="status">{{ status() }}</p> }
+    @if (busy()) { <p role="status">Working…</p> }
+    @if (staff(); as member) {
+      <div class="section-heading"><div><h1>Store admin</h1><p>{{ member.email }} · {{ member.role.replaceAll('_', ' ') }}</p></div><button class="button secondary" (click)="logout()" [disabled]="busy()">Sign out</button></div>
+      @if (canManage()) {
+        <div class="form-actions admin-back">
+          @if (offersOpen()) { <button type="button" class="button secondary" (click)="showCatalogue()">Back to catalogue</button> }
+          @else { <button type="button" class="button secondary" (click)="showCatalogue(); offersOpen.set(true)" [disabled]="busy()">Homepage offers</button> }
+        </div>
+      }
+      @if (canViewOrders()) {
+        <div class="form-actions admin-back"><button type="button" class="button secondary" (click)="openOrders()" [disabled]="busy()">Order requests</button>
+          @if (orders() && canManage()) { <button type="button" class="button secondary" (click)="showCatalogue()" [disabled]="busy()">Back to catalogue</button> }
+        </div>
+      }
+      @if (offersOpen()) {
+        <hms-offers-admin [products]="products()" />
+      } @else if (orders(); as orderList) {
+        <section aria-labelledby="order-request-heading">
+          <div class="section-heading"><h2 id="order-request-heading">Recent order requests</h2></div>
+          @for (order of orderList; track order.reference) {
+            <article class="admin-form order-request">
+              <h3>{{ order.customer.name }} · Pending review</h3>
+              <p class="order-reference">{{ order.reference }}</p>
+              <p>{{ order.customer.phone }} @if (order.customer.email) { · {{ order.customer.email }} }</p>
+              <p>{{ order.customer.address }}, {{ order.customer.city }}, {{ order.customer.state }} {{ order.customer.postalCode }}</p>
+              <ul>@for (item of order.items; track item.slug) { <li>{{ item.name }} × {{ item.quantity }} · {{ price(item.total) }}</li> }</ul>
+              <p><strong>Item subtotal {{ price(order.subtotal) }}</strong></p>
+            </article>
+          } @empty { <p>No order requests yet.</p> }
+        </section>
+      } @else if (canManage()) {
+        @if (!viewingCatalogue()) {
+          <button type="button" class="back-link admin-back" (click)="showCatalogue()" [disabled]="busy()">← Back to catalogue</button>
+        }
+        @if (inventory(); as product) {
+          <div class="section-heading"><h2>Serial inventory · {{ product.name }}</h2></div>
+          <form class="admin-form" (submit)="addSerial($event, product)">
+            <div class="form-grid"><label>IMEI or serial<input name="primary" required maxlength="100"></label><label>Secondary IMEI<input name="secondary" maxlength="100"></label></div>
+            <button class="button primary" [disabled]="busy()">Add in-stock unit</button>
+          </form>
+          <ul class="admin-list">
+            @for (serial of serials(); track serial.id) {
+              <li><div><strong>{{ serial.primary }}</strong>@if (serial.secondary) { <p>Secondary {{ serial.secondary }}</p> }</div>
+                <label>Status <select #newStatus [disabled]="busy()" (change)="changeSerial(product, serial, newStatus)">@for (status of serialStatuses; track status) { <option [value]="status" [selected]="status === serial.status">{{ status.replaceAll('_', ' ') }}</option> }</select></label></li>
+            } @empty { <li>No units recorded.</li> }
+          </ul>
+        } @else if (editor(); as product) {
+          <form class="admin-form" (submit)="save($event)">
+            <h2>{{ originalSlug() ? 'Edit product' : 'New product' }}</h2>
+            <div class="form-grid">
+              <label>Product name<input #productName name="name" required minlength="2" maxlength="150" [value]="draftName()" (input)="draftName.set(productName.value)"></label>
+              <label>URL slug<input #productSlug name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" [value]="draftSlug()" (input)="customSlug.set(productSlug.value)"></label>
+              <label>Category<select #category name="category" required (change)="productCategory.set(category.value); productSubcategory.set('')"><option value="" [selected]="!productCategory()">Select category</option>@for (item of categories(); track item.slug) { <option [value]="item.slug" [selected]="item.slug === productCategory()">{{ item.name }}</option> }</select></label>
+              <label>Subcategory<select #subcategory name="subcategory" required (change)="productSubcategory.set(subcategory.value)"><option value="" [selected]="!productSubcategory()">Select subcategory</option>@for (item of productSubcategories(); track item.slug) { <option [value]="item.slug" [selected]="item.slug === productSubcategory()">{{ item.name }}</option> }</select></label>
+              <label>Brand<input name="brand" maxlength="50" [required]="!originalSlug()" [value]="product.brand ?? ''"></label>
+              <label>Model name<input name="modelName" required maxlength="150" [value]="product.modelName ?? product.name"></label>
+              <label>SKU<input name="sku" required maxlength="50" [value]="product.sku ?? ''"></label>
+              <label>Cover image path<input name="image" maxlength="255" placeholder="/uploads/products/cover.jpg" [value]="product.image ?? ''"></label>
+              <label>Unit price (INR)<input name="price" required type="number" min="0.01" max="1000000" step="0.01" [value]="product.price / 100"></label>
+              <label>Stock<input name="stock" required type="number" min="0" max="100000" [disabled]="serialized()" [value]="product.stock"></label>
+              <label>Minimum quantity<input name="minimum" required type="number" min="1" max="100000" [value]="product.minimum"></label>
+            </div>
+            <label>Description<textarea name="description" required minlength="5" maxlength="2000" rows="4" [value]="product.description"></textarea></label>
+            <label>Specifications (JSON)<textarea name="specs" rows="4" [value]="product.specs ? (product.specs | json) : '{}'"></textarea></label>
+            <label>Gallery (one local path and alt text per line)<textarea name="gallery" rows="4" placeholder="/uploads/products/front.jpg | Front view" [value]="galleryText(product)"></textarea></label>
+            <label class="check"><input #trackSerials type="checkbox" [checked]="serialized()" (change)="serialized.set(trackSerials.checked)"> Track individual IMEI or serial numbers</label>
+            <label class="check"><input name="active" type="checkbox" [checked]="product.active"> Show in storefront</label>
+            <div class="form-actions"><button class="button primary" [disabled]="busy()">Save product</button><button type="button" class="button secondary" (click)="showCatalogue()" [disabled]="busy()">Cancel</button></div>
+          </form>
+        } @else if (categoryEditor()) {
+          <form class="admin-form" (submit)="saveCategory($event)">
+            <h2>{{ categoryEditor() === 'subcategory' ? 'New subcategory' : 'New category' }}</h2>
+            @if (categoryEditor() === 'subcategory') { <label>Parent category<select name="category" required><option value="" [selected]="!parentCategory()">Select category</option>@for (item of categories(); track item.slug) { <option [value]="item.slug" [selected]="item.slug === parentCategory()">{{ item.name }}</option> }</select></label> }
+            <label>Name<input #groupName name="name" required minlength="2" maxlength="100" [value]="draftName()" (input)="draftName.set(groupName.value)"></label>
+            <label>URL slug<input #groupSlug name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" [value]="draftSlug()" (input)="customSlug.set(groupSlug.value)"></label>
+            <label>Cover image path<input name="coverImage" maxlength="255" placeholder="/uploads/categories/cover.jpg"></label>
+            <div class="form-actions"><button class="button primary" [disabled]="busy()">Save {{ categoryEditor() }}</button><button type="button" class="button secondary" (click)="showCatalogue()" [disabled]="busy()">Cancel</button></div>
+          </form>
+        } @else {
+          <section class="admin-catalogue" aria-labelledby="admin-catalogue-title">
+            <h2 id="admin-catalogue-title">Catalogue</h2>
+            <div class="admin-creation-actions">
+              <button type="button" class="button secondary" (click)="openGroup('category')" [disabled]="busy()">+ Add category</button>
+              <button type="button" class="button secondary" (click)="openGroup('subcategory')" [disabled]="busy() || !categories().length">+ Add subcategory</button>
+              <button type="button" class="button primary" (click)="edit()" [disabled]="busy() || !subcategories().length">+ Add product</button>
+            </div>
+            @if (savedGroup(); as group) {
+              @if (group.subcategory; as subcategory) {
+                <button type="button" class="back-link" (click)="edit(undefined, group.category, subcategory)" [disabled]="busy()">Add a product to this subcategory →</button>
+              } @else {
+                <button type="button" class="back-link" (click)="openGroup('subcategory', group.category)" [disabled]="busy()">Add a subcategory to this category →</button>
+              }
+            } @else if (!subcategories().length && !busy()) {
+              <p>Create a category and a subcategory before adding a product.</p>
+            }
+          </section>
+          <section aria-labelledby="admin-categories-title">
+            <div class="section-heading"><h2 id="admin-categories-title">Categories and subcategories</h2></div>
+            @if (categories().length) {
+              <div class="admin-category-grid">
+                @for (category of categories(); track category.slug) {
+                  <article class="admin-category-card">
+                    <div><h3>{{ category.name }}</h3><button type="button" class="back-link" [attr.aria-label]="'Add subcategory to ' + category.name" (click)="openGroup('subcategory', category.slug)" [disabled]="busy()">+ Subcategory</button></div>
+                    <ul>
+                      @for (child of childrenOf(category.slug); track child.slug) {
+                        <li><span>{{ child.name }}</span><button type="button" class="back-link" [attr.aria-label]="'Add product to ' + category.name + ' / ' + child.name" (click)="edit(undefined, category.slug, child.slug)" [disabled]="busy()">+ Product</button></li>
+                      } @empty { <li>No subcategories</li> }
+                    </ul>
+                  </article>
+                }
+              </div>
+            } @else if (!busy()) { <p>No categories yet.</p> }
+          </section>
+          <div class="section-heading"><h2>Products</h2></div>
+          @if (!products().length && !busy()) { <p>The catalogue has no products.</p> }
+          <ul class="admin-list">
+            @for (product of products(); track product.slug) {
+              <li><div><strong>{{ product.name }}</strong><p>{{ price(product.price) }} · {{ product.stock }} in stock · {{ product.active ? 'Published' : 'Hidden' }}</p></div><div class="form-actions flex-wrap">@if (product.serialized) { <button class="button secondary" (click)="openInventory(product)" [disabled]="busy()">Serial inventory</button> }<button class="button secondary" (click)="edit(product)" [disabled]="busy()">Edit</button></div></li>
+            }
+          </ul>
+        }
+      } @else if (!canViewOrders()) { <p>Your staff role does not have catalogue access.</p> }
+    } @else {
+      <form class="admin-form login" (submit)="login($event)">
+        <h1>Staff sign-in</h1>
+        <label>Email<input type="email" name="email" required autocomplete="username"></label>
+        <label>Password<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label>
+        <button class="button primary" [disabled]="busy()">Sign in</button>
+      </form>
+    }
+  </main>
+</div>

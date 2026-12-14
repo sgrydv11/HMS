@@ -1,0 +1,123 @@
+<ng-template #cards>
+  @if (state().loading) { <p role="status">Loading products…</p> }
+  @if (state().error) { <p role="alert">{{ state().error }}</p> }
+  @if (!state().loading && !state().error && !visibleProducts().length) { <p>No products match these filters.</p> }
+  <div class="product-grid">
+    @for (product of displayedProducts(); track product.slug) {
+      <article class="product-card">
+        <a class="product-photo" [routerLink]="['/products', product.slug]" [attr.aria-label]="product.name">
+          @if (product.image) { <img [src]="product.image" alt="" width="512" height="512" loading="lazy" (error)="$any($event.target).hidden = true" (load)="$any($event.target).hidden = false"> }
+        </a>
+        <div class="product-info">
+          <a class="product-name" [routerLink]="['/products', product.slug]">{{ product.name }}</a>
+          <p class="card-price">{{ price(product.price) }} <small>/ unit</small> @if (product.originalPrice && product.originalPrice > product.price) { <s class="regular-price">{{ price(product.originalPrice) }}</s> }</p>
+          <p class="minimum">{{ product.stock >= product.minimum ? 'Minimum ' + product.minimum + (product.minimum === 1 ? ' unit' : ' units') : 'Unavailable' }}</p>
+          <div class="product-actions">
+            <button class="button secondary" [disabled]="product.stock < product.minimum" (click)="store.add(product)" [attr.aria-label]="'Add ' + product.name + ' to cart'">Add to cart <span aria-hidden="true">+</span></button>
+            <button type="button" class="button secondary wishlist-button" [attr.aria-pressed]="store.wishlist().includes(product.slug)" [attr.aria-label]="'Wishlist: ' + product.name" (click)="store.toggleWishlist(product)"><span aria-hidden="true">{{ store.wishlist().includes(product.slug) ? '♥' : '♡' }}</span></button>
+          </div>
+        </div>
+      </article>
+    }
+  </div>
+</ng-template>
+
+@if (home) {
+  <section class="main-slider swiper" #hero aria-label="Featured collections">
+    <div class="swiper-wrapper">
+      @for (slide of slides; track slide.title; let first = $first) {
+        <div class="swiper-slide">
+          @if (first) {
+            <img class="hero-image" src="/media/storefront.png" alt="" fetchpriority="high" width="1536" height="1024">
+          } @else {
+            <div class="hero-image hero-tile" [attr.data-tile]="slide.tile" aria-hidden="true"></div>
+          }
+          <div class="hero-shade"></div>
+          <div class="swiper-slide-content">
+            @if (first) { <h1>{{ slide.title }}</h1> } @else { <h2>{{ slide.title }}</h2> }
+            <p>{{ slide.text }}</p>
+            <a class="button primary" routerLink="/shop" [queryParams]="slide.category ? { category: slide.category } : {}">Shop now</a>
+          </div>
+        </div>
+      }
+    </div>
+    <button #heroBack type="button" class="swiper-button-prev" aria-label="Previous collection"></button>
+    <button #heroNext type="button" class="swiper-button-next" aria-label="Next collection"></button>
+    <div #heroPages class="swiper-pagination"></div>
+  </section>
+  @if (todayOffers().length) {
+    <hms-product-carousel heading="Today’s offers" headingId="today-offers-title" [products]="todayOffers()" />
+  }
+  @if (weekOffers().length) {
+    <hms-product-carousel heading="This week’s offers" headingId="week-offers-title" [products]="weekOffers()" />
+  }
+  @if (featuredProducts().length) {
+    <hms-product-carousel [products]="featuredProducts()" />
+  }
+  @if (state().categories.length) {
+    <nav class="shell category-section" aria-label="Shop by category">
+      @for (item of state().categories; track item.slug) {
+        <a class="category-banner" [class.category-with-cover]="item.coverImage" [attr.data-category]="item.slug" routerLink="/shop" [queryParams]="{category: item.slug}">
+          @if (item.coverImage) { <img [src]="item.coverImage" alt="" loading="lazy" (error)="$any($event.target).hidden = true"> }
+          <span>{{ item.name }}</span><span class="category-cta">Shop now</span>
+        </a>
+      }
+    </nav>
+  }
+  <section class="shell catalogue-section" aria-labelledby="home-products-title">
+    <div class="section-heading"><div><h2 id="home-products-title">Latest products</h2>@if (state().demo) { <p class="demo-label">Demo catalogue · sample pricing and stock</p> }</div><a class="back-link" routerLink="/shop">View all →</a></div>
+    <ng-container [ngTemplateOutlet]="cards" />
+  </section>
+} @else {
+  <section class="collection-heading bg-gray-lighter">
+    <div class="shell">
+      <h1>{{ subcategoryTitle() ?? categoryTitle() }}</h1>
+      <nav aria-label="Breadcrumb"><a routerLink="/">Home</a><span aria-hidden="true">/</span>@if (category()) { <a routerLink="/shop">Shop</a><span aria-hidden="true">/</span> }
+        @if (subcategoryTitle(); as title) { <a routerLink="/shop" [queryParams]="{category: category()}">{{ categoryTitle() }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ title }}</span> }
+        @else { <span aria-current="page">{{ category() ? categoryTitle() : 'Shop' }}</span> }
+      </nav>
+    </div>
+  </section>
+  <section class="shell catalogue-section shop-layout" aria-label="Product catalogue">
+    <button type="button" class="button secondary filter-toggle" aria-controls="shop-filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.update(open => !open)">{{ filtersOpen() ? 'Hide filters' : 'Show filters' }}</button>
+    <aside id="shop-filters" class="shop-filters" [class.filters-open]="filtersOpen()" aria-label="Product filters">
+      <h2>Filters</h2>
+      <h3>Categories</h3>
+      <a routerLink="/shop" [queryParams]="{ q: query() || null }" [attr.aria-current]="!category() ? 'page' : null">All products</a>
+      @for (item of state().categories; track item.slug) {
+        <a routerLink="/shop" [queryParams]="{ category: item.slug, q: query() || null }" [attr.aria-current]="category() === item.slug ? 'page' : null">{{ item.name }}</a>
+      }
+      @if (visibleSubcategories().length) {
+        <h3>Subcategories</h3>
+        @for (item of visibleSubcategories(); track item.slug) {
+          <a class="subcategory-link" routerLink="/shop" [queryParams]="{ category: item.category, subcategory: item.slug, q: query() || null }" [attr.aria-current]="subcategory() === item.slug ? 'page' : null">
+            @if (item.coverImage) { <img [src]="item.coverImage" alt="" width="30" height="30" loading="lazy" (error)="$any($event.target).hidden = true"> }
+            {{ item.name }}
+          </a>
+        }
+      }
+      <h3>Availability</h3>
+      <label class="stock-filter"><input type="checkbox" [checked]="inStockOnly()" (change)="inStockOnly.set($any($event.target).checked); page.set(1)"> In stock</label>
+    </aside>
+    <div class="shop-results">
+      <div class="shop-toolbar scroll-mt-24" #shopToolbar>
+        <div>
+          @if (query()) { <p>Results for “{{ query() }}” <a class="back-link" routerLink="/shop" [queryParams]="{ category: category() || null, subcategory: subcategory() || null }">Clear search</a></p> }
+          @if (!state().loading && !state().error) { <p>{{ visibleProducts().length }} {{ visibleProducts().length === 1 ? 'product' : 'products' }}</p> }
+          @if (state().demo) { <p class="demo-label">Demo catalogue · sample pricing and stock</p> }
+        </div>
+        <label>Sort by <select [value]="sort()" (change)="sort.set($any($event.target).value); page.set(1)">
+          <option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name: A to Z</option>
+        </select></label>
+      </div>
+      <ng-container [ngTemplateOutlet]="cards" />
+      @if (pageCount() > 1) {
+        <nav class="flex flex-wrap items-center justify-center gap-4 pt-6" aria-label="Product pages">
+          <button type="button" class="button secondary" [disabled]="page() === 1" (click)="page.set(page() - 1); shopToolbar.scrollIntoView()">Previous page</button>
+          <span role="status">Page {{ page() }} of {{ pageCount() }}</span>
+          <button type="button" class="button secondary" [disabled]="page() === pageCount()" (click)="page.set(page() + 1); shopToolbar.scrollIntoView()">Next page</button>
+        </nav>
+      }
+    </div>
+  </section>
+}

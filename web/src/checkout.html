@@ -1,0 +1,53 @@
+<section class="shell page-block">
+  @if (receipt(); as order) {
+    <h1>Order request received</h1>
+    <div class="checkout-form">
+      <p>Keep this reference for your records.</p>
+      <p><strong>Order reference</strong> <span class="order-reference">{{ order.reference }}</span></p>
+      <p>Item subtotal: {{ price(order.subtotal) }}</p>
+      <p>The store will review availability and confirm delivery charges and payment details. Nothing has been charged.</p>
+      <a routerLink="/shop" class="button primary">Continue shopping</a>
+    </div>
+  } @else {
+    <a routerLink="/cart" class="back-link">← Back to cart</a>
+    <h1>Checkout</h1>
+    @if (loading()) { <p role="status">Checking your cart…</p> }
+    @else if (!store.count()) {
+      <p>Your cart is empty.</p><a routerLink="/shop" class="button primary">Browse products</a>
+    } @else if (quote(); as cart) {
+      @if (!cart.valid || cart.subtotal === null) {
+        <p>Review the prices and availability in your cart before continuing.</p>
+        <a routerLink="/cart" class="button primary">Review cart</a>
+      } @else {
+        <div class="checkout-layout">
+          <form class="checkout-form" (submit)="submit($event)">
+            <h2>Contact and delivery</h2>
+            <div class="form-grid">
+              <label>Full name<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
+              <label>Phone number<input name="phone" type="tel" autocomplete="tel" required minlength="7" maxlength="24"></label>
+            </div>
+            <label>Email (optional)<input name="email" type="email" autocomplete="email" maxlength="254"></label>
+            <label>Street address<textarea name="address" autocomplete="street-address" required minlength="5" maxlength="250" rows="3"></textarea></label>
+            <div class="form-grid">
+              <label>City<input name="city" autocomplete="address-level2" required minlength="2" maxlength="100"></label>
+              <label>State<input name="state" autocomplete="address-level1" required minlength="2" maxlength="100"></label>
+            </div>
+            <label>PIN code<input name="postalCode" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></label>
+            @if (error()) { <p class="field-error">{{ error() }}</p> }
+            <button type="submit" class="button primary" [disabled]="busy()">{{ busy() ? 'Submitting…' : 'Submit order request' }}</button>
+          </form>
+          <aside class="cart-summary">
+            <h2>Order summary</h2>
+            @for (line of cart.lines; track line.slug) {
+              <div class="checkout-line"><span>{{ line.product?.name }} × {{ line.quantity }}</span><strong>{{ price(line.total ?? 0) }}</strong></div>
+            }
+            <div class="summary-total"><span>Item subtotal</span><strong>{{ price(cart.subtotal) }}</strong></div>
+            <p>The store confirms stock, delivery charges and payment details after reviewing your request.</p>
+          </aside>
+        </div>
+      }
+    } @else if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p><button type="button" class="button secondary" (click)="loadQuote()">Try again</button>
+    }
+  }
+</section>

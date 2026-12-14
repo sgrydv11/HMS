@@ -1,0 +1,43 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header bg-gray-dark text-white sticky top-0 z-50">
+  <div class="shell header-row">
+    <a routerLink="/" class="wordmark" aria-label="Hidayah Mobile Shop home" (click)="menuOpen.set(false)"><span class="brand-mark">H</span><span>Hidayah<span class="brand-sub">MOBILE SHOP</span></span></a>
+    <nav class="desktop-nav" aria-label="Store navigation">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Home</a>
+      <a routerLink="/shop" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Shop</a>
+      @for (category of categories().slice(0, 3); track category.slug) {
+        <a routerLink="/shop" [queryParams]="{category: category.slug}" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">{{ category.name }}</a>
+      }
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="icon-button" aria-label="Toggle search" [attr.aria-expanded]="searchOpen()" aria-controls="store-search" (click)="toggleSearch()">
+        <img src="/template-media/search-icon.svg" width="22" height="22" alt="">
+      </button>
+      <a class="icon-button" routerLink="/wishlist" [attr.aria-label]="'Wishlist, ' + store.wishlist().length + ' items'" (click)="menuOpen.set(false); searchOpen.set(false)"><span class="wishlist-symbol" aria-hidden="true">♡</span>@if (store.wishlist().length) { <span class="cart-count" aria-hidden="true">{{ store.wishlist().length }}</span> }</a>
+      <a class="icon-button" routerLink="/cart" [attr.aria-label]="'Cart, ' + store.count() + ' items'" (click)="menuOpen.set(false); searchOpen.set(false)"><img src="/template-media/cart-shopping.svg" width="22" height="22" alt=""><span class="cart-count" aria-hidden="true">{{ store.count() }}</span></a>
+      <button type="button" class="icon-button menu-toggle" aria-label="Toggle mobile menu" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-navigation" (click)="toggleMenu()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="store-search" class="search-panel" [hidden]="!searchOpen()">
+    <form class="shell search search-slide-down" role="search" (submit)="search($event, searchBox.value)">
+      <input #searchBox aria-label="Search products" placeholder="Search chargers, earbuds, cases…" type="search">
+      <button class="button primary" type="submit">Search</button>
+    </form>
+  </div>
+  <nav id="mobile-navigation" class="mobile-menu" aria-label="Mobile navigation" [hidden]="!menuOpen()">
+    <ul>
+      <li><a routerLink="/" (click)="menuOpen.set(false)">Home</a></li>
+      <li><a routerLink="/shop" (click)="menuOpen.set(false)">All products</a></li>
+      <li><a routerLink="/admin" (click)="menuOpen.set(false)">Login</a></li>
+    </ul>
+  </nav>
+</header>
+<main id="main"><router-outlet /></main>
+<footer class="site-footer border-t border-gray-line">
+  <div class="shell footer-row">
+    <a routerLink="/" class="wordmark"><span class="brand-mark">H</span><span>Hidayah<span class="brand-sub">MOBILE SHOP</span></span></a>
+    <nav aria-label="Footer"><a routerLink="/shop">Browse products</a><a routerLink="/cart">Your cart</a><a routerLink="/admin">Staff access</a></nav>
+  </div>
+</footer>

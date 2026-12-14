@@ -1,0 +1,40 @@
+{
+  "name": "hidayah-mobile-shop",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0 <23" },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --watch --env-file-if-exists=.env api/server.js",
+    "dev:web": "ng serve --host 127.0.0.1 --port 4200 --proxy-config web/proxy.conf.json",
+    "build": "ng build",
+    "start": "node --env-file-if-exists=.env api/server.js",
+    "seed": "node --env-file-if-exists=.env api/seed.js",
+    "test": "node --test api/*.test.js"
+  },
+  "dependencies": {
+    "@angular/common": "^21.0.0",
+    "@angular/compiler": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/platform-browser": "^21.0.0",
+    "@angular/router": "^21.0.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.0.0",
+    "@electric-sql/pglite": "^0.3.15",
+    "@fontsource-variable/manrope": "^5.2.8",
+    "pg": "^8.16.3",
+    "swiper": "^11.2.6",
+    "rxjs": "^7.8.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.0.0",
+    "@angular/cli": "^21.0.0",
+    "@tailwindcss/postcss": "^4.1.0",
+    "concurrently": "^9.0.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "~5.9.3"
+  }
+}
